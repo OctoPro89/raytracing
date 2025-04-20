@@ -1,0 +1,134 @@
+async function drawPPM(ppmData) {
+    const canvas = document.getElementById('screen');
+    const ctx = canvas.getContext('2d');
+
+    // Parse the PPM data
+    const lines = ppmData.split('\n');
+    const type = lines[0];
+    const [width, height] = lines[1].split(' ').map(Number);
+    const maxColorValue = parseInt(lines[2]);
+    const pixels = lines.slice(3).join('\n').split(/\s+/).map(Number);
+
+    // Set canvas dimensions
+    canvas.width = width;
+    canvas.height = height;
+
+    // Create an ImageData object to store pixel data
+    const imageData = ctx.createImageData(width, height);
+
+    // Populate the ImageData with pixel data from the PPM file
+    let dataIndex = 0;
+    for (let i = 0; i < pixels.length; i += 3) {
+        imageData.data[dataIndex++] = pixels[i];     // R
+        imageData.data[dataIndex++] = pixels[i + 1]; // G
+        imageData.data[dataIndex++] = pixels[i + 2]; // B
+        imageData.data[dataIndex++] = 255;           // A
+    }
+    // Draw the ImageData onto the canvas
+    ctx.putImageData(imageData, 0, 0);
+}
+
+function log(msg)
+{
+    const e = document.createElement("h4");
+    e.textContent = msg;
+    document.getElementById("console").appendChild(e);
+}
+
+function hit_sphere(center, radius, r)
+{
+    let oc = vec3_subtract(r.origin(), center);
+    let a = vec3_dot(r.direction(), r.direction());
+    let b = vec3_dot(oc, r.direction()) * 2.0;
+    let c = vec3_dot(oc, oc) - radius * radius;
+    let discriminant = b * b - 4 * a * c;
+    if (discriminant < 0)
+    {
+        return -1.0;
+    }
+    else
+    {
+        return (-b - Math.sqrt(discriminant)) / (2.0 * a);
+    }
+}
+
+function color(r, world, depth)
+{
+    let rec = new hit_record();
+    let ret_val = world.hit(r, 0.001, 999999, rec);
+    if (ret_val.hit)
+    {
+        rec = ret_val.record;
+
+        let s_result = rec.mat_ptr.scatter(r, rec);
+
+        let result = s_result.result;
+        let scattered = s_result.scattered;
+        let attenuation = s_result.attenuation;
+
+        if (depth < 50 && result)
+        {
+            return vec3_multiply(attenuation, color(scattered, world, depth + 1));
+        }
+        else
+        {
+            return new vec3(0.5, 0.5, 0.5);
+        }
+    }
+    else
+    {
+        let unit_direction = vec3_normalize(r.direction());
+        t = 0.5 * (unit_direction.y + 1.0);
+        let v1 = vec3_multiply_scalar(new vec3(1.0, 1.0, 1.0), (1.0 - t));
+        let v2 = vec3_multiply_scalar(new vec3(0.5, 0.7, 1.0), t);
+        return vec3_add(v1, v2);
+    }
+}
+
+function main()
+{
+    let nx = 200;
+    let ny = 100;
+    let ns = 100;
+    let ppm = "P3\n" + nx + " " + ny + "\n255\n";
+
+    let h_list = [];
+    h_list.push(new sphere(new vec3(0, 0, -1), 0.5, new lambertian(new vec3(0.8, 0.3, 0.3))));
+    h_list.push(new sphere(new vec3(0, -100.5, -1), 100, new lambertian(new vec3(0.8, 0.8, 0.0))));
+    h_list.push(new sphere(new vec3(1, 0, -1), 0.5, new metal(new vec3(0.8, 0.6, 0.2), 0.0)));
+    h_list.push(new sphere(new vec3(-1, 0, -1), 0.5, new metal(new vec3(0.8, 0.8, 0.8), 0.0)));
+    let world = new hittable_list(h_list, h_list.length);
+
+    let cam = new camera();
+
+    for (let j = ny - 1; j >= 0; --j)
+    {
+        for (let i = 0; i < nx; ++i)
+        {
+            let col = new vec3(0, 0, 0)
+
+            for (let s = 0; s < ns; ++s)
+            {
+                let u = (i + Math.random())  / nx;
+                let v = (j + Math.random())  / ny;
+
+                let r = cam.get_ray(u, v);
+                let p = r.point_at_parameter(2.0);
+                col = vec3_add(col, color(r, world, 0));
+            }
+
+            col = vec3_divide_scalar(col, ns);
+            col = new vec3(Math.sqrt(col.x), Math.sqrt(col.y), Math.sqrt(col.z));
+            let ir = Math.floor(255.99 * col.x);
+            let ig = Math.floor(255.99 * col.y);
+            let ib = Math.floor(255.99 * col.z);
+            ppm += ir + " " + ig + " " + ib + "\n";
+        }
+    }
+
+    drawPPM(ppm);
+    log("finished");
+}
+
+window.onload = (e) => { main(); }
+window.onerror = (e) => { log(e); }

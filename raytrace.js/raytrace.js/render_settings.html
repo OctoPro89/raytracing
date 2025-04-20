@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Render Settings</title>
+    <style>
+        body {
+            background-color: #111;
+            color: #f1f1f1;
+            font-family: Arial, sans-serif;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+            margin: 0;
+        }
+
+        .container {
+            background-color: #1e1e1e;
+            padding: 20px;
+            border-radius: 8px;
+            width: 300px;
+            box-shadow: 0 4px 8px rgba(0, 0, 0, 0.4);
+        }
+
+        .header {
+            font-size: 1.5em;
+            text-align: center;
+            margin-bottom: 15px;
+        }
+
+        .setting {
+            margin-bottom: 15px;
+        }
+
+        .setting label {
+            font-size: 1.1em;
+            margin-right: 10px;
+        }
+
+        .setting input {
+            margin-top: 5px;
+            padding: 5px;
+            width: 100%;
+            border: 1px solid #555;
+            border-radius: 4px;
+            background-color: #222;
+            color: #f1f1f1;
+        }
+
+        .setting input[type="checkbox"] {
+            width: auto;
+        }
+
+        .setting input[type="number"] {
+            width: 60%;
+        }
+
+        .buttons {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .button {
+            padding: 10px 15px;
+            background-color: #555;
+            border: none;
+            color: #fff;
+            border-radius: 4px;
+            cursor: pointer;
+            transition: background-color 0.2s;
+        }
+
+        .button:hover {
+            background-color: #777;
+        }
+
+        .button:disabled {
+            background-color: #444;
+            cursor: not-allowed;
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <div class="header">Render Settings</div>
+
+    <div class="setting">
+        <label for="singleThread">Single-Threaded</label>
+        <input type="radio" id="singleThread" name="renderMode" value="single" checked>
+    </div>
+
+    <div class="setting">
+        <label for="multiThread">Multi-Threaded</label>
+        <input type="radio" id="multiThread" name="renderMode" value="multi">
+    </div>
+
+    <div class="setting" id="threadCountContainer">
+        <label for="threadCount">Thread Count:</label>
+        <input type="number" id="threadCount" min="1" value="4">
+    </div>
+
+    <div class="setting">
+        <input type="checkbox" id="autoThreadPick">
+        <label for="autoThreadPick">Pick based on hardware</label>
+    </div>
+
+    <div class="buttons">
+        <button class="button" id="applyBtn">Begin Render</button>
+        <button class="button" id="resetBtn">Reset</button>
+    </div>
+</div>
+
+<script>
+    const threadCountInput = document.getElementById('threadCount');
+    const autoThreadPickCheckbox = document.getElementById('autoThreadPick');
+    const applyBtn = document.getElementById('applyBtn');
+    const resetBtn = document.getElementById('resetBtn');
+    const singleThread = document.getElementById('singleThread');
+    const multiThread = document.getElementById('multiThread');
+    
+    autoThreadPickCheckbox.addEventListener('change', () => {
+        if (autoThreadPickCheckbox.checked) {
+            threadCountInput.disabled = true;
+            threadCountInput.value = ''; // Clear value when auto-pick is enabled
+        } else {
+            threadCountInput.disabled = false;
+        }
+    });
+
+    applyBtn.addEventListener('click', () => {
+        const renderMode = document.querySelector('input[name="renderMode"]:checked').value;
+        const threadCount = autoThreadPickCheckbox.checked ? 'auto' : threadCountInput.value;
+
+        console.log('Render Mode:', renderMode);
+        console.log('Thread Count:', threadCount);
+
+        // You can use these settings here to apply to your render logic
+    });
+
+    resetBtn.addEventListener('click', () => {
+        document.querySelector('input[name="renderMode"]:checked').checked = false;
+        document.getElementById('singleThread').checked = true;  // Default to single thread
+        threadCountInput.disabled = false;
+        threadCountInput.value = 4;
+        autoThreadPickCheckbox.checked = false;
+    });
+</script>
+
+</body>
+</html>
