@@ -15,6 +15,7 @@
 #include "sphere.h"
 #include "hittable_list.h"
 #include "camera.h"
+#include "helper_functions.h"
 
 GLuint compile_shader(GLenum type, const char* source) {
     GLuint shader = glCreateShader(type);
@@ -44,6 +45,8 @@ GLuint create_shader_program(const char* vert_src, const char* frag_src) {
 }
 
 int main() {
+    srand(5);
+
     create_window(WIDTH, HEIGHT);
 
     glViewport(0, 0, WIDTH, HEIGHT);
@@ -101,14 +104,17 @@ int main() {
     cam.image_width = WIDTH;
     cam.image_height = HEIGHT;
     cam.aspect_ratio = (real)WIDTH / (real)HEIGHT;
-    cam.lookfrom = (vec3){ -2.0f, 2.0f, 1.0f };
-    cam.lookat = (vec3){ 0.0f, 0.0f, -1.0f };
+    cam.lookfrom = (vec3){ 13.0f, 2.0f, 3.0f };
+    cam.lookat = (vec3){ 0.0f, 0.0f, 0.0f };
     cam.vup = (vec3) { 0.0f, 1.0f, 0.0f };
-    cam.samples_per_pixel = 100;
+    cam.samples_per_pixel = 10;
     cam.max_depth = 50;
     cam.vfov = 20;
+    cam.defocus_angle = 0.6f;
+    cam.focus_dist = 10.0f;
     camera_init(&cam);
 
+    /*
     lambertian l[2] =
     {
         { lambertian_scatter, material_type_lambertian, (vec3) { 0.8f, 0.8f, 0.0f } },
@@ -134,15 +140,72 @@ int main() {
         { sphere_hit, hittable_type_sphere, (vec3) { -1.0f, 0.0f, -1.0f }, 0.4f,        (material_base*)&d[1] },
         { sphere_hit, hittable_type_sphere, (vec3) { 1.0f, 0.0f, -1.0f }, 0.5f,         (material_base*)&m[0] },
     };
+    */
 
-    hittable_list world = hittable_list_init(5);
-    world.objects = (hittable_base*)&spheres[0];
+    material_base mtls[484];
+    memset(&mtls, 0, sizeof(material_base) * 484);
+    sphere objects[488];
+    memset(&objects, 0, sizeof(sphere) * 488);
 
-    camera_render_image(&cam, image_buffer, &world);
+    hittable_list world = hittable_list_init(488);
+    world.objects = (hittable_base*)&objects[0];
+
+    lambertian ground_material = { lambertian_scatter, material_type_lambertian, (vec3) { 0.5f, 0.5f, 0.5f } };
+    objects[0] = (sphere){ sphere_hit, hittable_type_sphere, (vec3) { 0.0f, -1000.0f, 0.0f }, 1000.0f, (material_base*)&ground_material };
+
+    for (i32 a = -11; a < 11; ++a)
+    {
+        for (i32 b = -11; b < 11; ++b)
+        {
+            real choose_mat = random_real();
+            vec3 center = { a + 0.9f * random_real(), 0.2f, b + 0.9f * random_real() };
+
+            // if ((vec3_magnitude(vec3_subtract(center, (vec3) { 4.0f, 0.2f, 0.0f }))) > 0.9f) // needs seeded random
+            {
+                i32 index = (a + 11) * 22 + (b + 11);
+                material_base* mtl_base = &mtls[index];
+
+                if (choose_mat < 0.8f)
+                {
+                    // diffuse
+                    vec3 albedo = vec3_multiply(random_vec3(), random_vec3());
+                    *(lambertian*)mtl_base = (lambertian){ lambertian_scatter, material_type_lambertian, albedo };
+                    objects[index + 1] = (sphere){ sphere_hit, hittable_type_sphere, center, 0.2f, mtl_base };
+                }
+                else if (choose_mat < 0.95f)
+                {
+                    // metal
+                    vec3 albedo = random_vec3_in_range(0.5f, 1.0f);
+                    real fuzz = random_real_in_range(0.0f, 0.5f);
+                    *(metal*)mtl_base = (metal){ metal_scatter, material_type_metal, albedo };
+                    objects[index + 1] = (sphere){ sphere_hit, hittable_type_sphere, center, 0.2f, mtl_base };
+                }
+                else
+                {
+                    *(dielectric*)mtl_base = (dielectric){ dielectric_scatter, material_type_dielectric, 1.5f };
+                    objects[index + 1] = (sphere){ sphere_hit, hittable_type_sphere, center, 0.2f, mtl_base };
+                }
+            }
+        }
+    }
+
+    dielectric d = (dielectric){ dielectric_scatter, material_type_dielectric, 1.5f };
+    objects[485] = (sphere){ sphere_hit, hittable_type_sphere, (vec3) { 0.0f, 1.0f, 0.0f }, 1.0f, (material_base*)&d };
+
+    lambertian l = (lambertian){ lambertian_scatter, material_type_lambertian, (vec3) { 0.4f, 0.2f, 0.1f } };
+    objects[486] = (sphere){ sphere_hit, hittable_type_sphere, (vec3) { -4.0f, 1.0f, 0.0f }, 1.0f, (material_base*)&l };
+
+    metal m = (metal){ metal_scatter, hittable_type_sphere, (vec3) { 0.7f, 0.6f, 0.5f } };
+    objects[487] = (sphere){ sphere_hit, hittable_type_sphere, (vec3) { 4.0f, 1.0f, 0.0f }, 1.0f, (material_base*)&m };
+
+    start_timer();
+
+    camera_render_image_multithreaded(&cam, image_buffer, &world);
 
     hittable_list_destroy(&world);
 
-    printf("Done.\n");
+    double time_in_seconds = end_timer();
+    printf("Rendered in %0.01f seconds.\n", time_in_seconds);
 
     //
     // --  RAYTRACE --

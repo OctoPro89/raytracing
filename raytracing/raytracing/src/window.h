@@ -6,3 +6,5 @@ u8 message_loop();
 u8 should_quit();
 void swap_buffers();
 void destroy_window();
+void start_timer();
+double end_timer();

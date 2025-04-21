@@ -26,4 +26,5 @@ typedef struct
 } camera;
 
 void camera_init(camera* cam); // set camera image width, height, aspect ratio, and center before doing this
-void camera_render_image(camera* cam, u8* image_buffer, const hittable_list* world);
+void camera_render_image(const camera* cam, u8* image_buffer, const hittable_list* world);
+void camera_render_image_multithreaded(const camera* cam, u8* image_buffer, const hittable_list* world);

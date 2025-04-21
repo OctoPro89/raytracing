@@ -94,6 +94,24 @@ void destroy_window() {
     DestroyWindow(hwnd);
 }
 
+LARGE_INTEGER timer_frequency;
+LARGE_INTEGER timer_start_time;
+LARGE_INTEGER timer_end_time;
+
+void start_timer()
+{
+    QueryPerformanceFrequency(&timer_frequency);
+    QueryPerformanceCounter(&timer_start_time);
+}
+
+double end_timer()
+{
+    QueryPerformanceCounter(&timer_end_time);
+
+    // calculate elapsed time in seconds
+    return (double)(timer_end_time.QuadPart - timer_start_time.QuadPart) / timer_frequency.QuadPart;
+}
+
 #else
     #error "Invalid platform!"
 #endif

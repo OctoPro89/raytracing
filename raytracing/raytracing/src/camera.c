@@ -8,13 +8,16 @@
 
 #include <octomath/radians.h>
 
+// TEMPORARY
+#define WIN32_LEAN_AND_MEAN
+#include <Windows.h>
+
 void camera_init(camera* cam)
 {
 	// determine viewport dimensions
-	real focal_length = vec3_magnitude(vec3_subtract(cam->lookfrom, cam->lookat));
 	real theta = degrees_to_radians(cam->vfov);
 	real h = tanf(theta / 2.0f);
-	real viewport_height = 2.0f * h * focal_length;
+	real viewport_height = 2.0f * h * cam->focus_dist;
 	real viewport_width = viewport_height * ((real)WIDTH / HEIGHT);
 
 	// calculate bases vectors
@@ -34,13 +37,17 @@ void camera_init(camera* cam)
 	cam->pixel_delta_v = vec3_divide_scalar(viewport_v, HEIGHT);
 
 	// calculate the location of the upper left pixel
-	vec3 viewport_upper_left = vec3_subtract(cam->center, vec3_multiply_scalar(cam->w, focal_length));
+	vec3 viewport_upper_left = vec3_subtract(cam->center, vec3_multiply_scalar(cam->w, cam->focus_dist));
 	viewport_upper_left = vec3_subtract(viewport_upper_left, vec3_divide_scalar(viewport_u, 2));
 	viewport_upper_left = vec3_subtract(viewport_upper_left, vec3_divide_scalar(viewport_v, 2));
 
 	cam->pixel00_loc = viewport_upper_left;
 	cam->pixel00_loc = vec3_add(cam->pixel00_loc, vec3_multiply_scalar(cam->pixel_delta_u, 0.5f));
 	cam->pixel00_loc = vec3_add(cam->pixel00_loc, vec3_multiply_scalar(cam->pixel_delta_v, 0.5f));
+
+	real defocus_radius = cam->focus_dist * tanf(degrees_to_radians(cam->defocus_angle / 2));
+	cam->defocus_disk_u = vec3_multiply_scalar(cam->u, defocus_radius);
+	cam->defocus_disk_v = vec3_multiply_scalar(cam->v, defocus_radius);
 }
 
 static vec3 ray_color(ray r, u64 depth, const hittable_list* world)
@@ -75,8 +82,16 @@ static vec3 ray_color(ray r, u64 depth, const hittable_list* world)
 	return blended;
 }
 
-static ray get_ray(camera* cam, u64 i, u64 j)
+static vec3 defocus_disk_sample(const camera* cam)
 {
+	vec3 p = random_in_unit_disk();
+	return vec3_add(cam->center, vec3_add(vec3_multiply_scalar(cam->defocus_disk_u, p.x), vec3_multiply_scalar(cam->defocus_disk_v, p.y)));
+}
+
+static ray get_ray(const camera* cam, u64 i, u64 j)
+{
+	// construct a camera ray originating from the defocus disk and directed
+	// at a randomly sampled point aroudn the pixel location i, j
 	vec3 offset = sample_square();
 	
 	vec3 pixel_sample = cam->pixel00_loc;
@@ -87,13 +102,13 @@ static ray get_ray(camera* cam, u64 i, u64 j)
 	pixel_sample = vec3_add(pixel_sample, offset_u);
 	pixel_sample = vec3_add(pixel_sample, offset_v);
 
-	vec3 ray_origin = cam->center;
+	vec3 ray_origin = (cam->defocus_angle <= 0) ? cam->center : defocus_disk_sample(cam);
 	vec3 ray_direction = vec3_subtract(pixel_sample, ray_origin);
 
 	return (ray) { ray_origin, ray_direction };
 }
 
-void camera_render_image(camera* cam, u8* image_buffer, const hittable_list* world)
+void camera_render_image(const camera* cam, u8* image_buffer, const hittable_list* world)
 {
 	for (u64 j = 0; j < HEIGHT; ++j)
 	{
@@ -111,4 +126,80 @@ void camera_render_image(camera* cam, u8* image_buffer, const hittable_list* wor
 			write_color(&col, image_buffer, i, j);
 		}
 	}
+}
+
+typedef struct
+{
+	u64 start_y;
+	u64 end_y;
+	const camera* cam;
+	u8* image_buffer;
+	const hittable_list* world;
+} render_task;
+
+DWORD WINAPI camera_render_tile_proc(LPVOID lp_param)
+{
+	render_task* task = (render_task*)lp_param;
+	for (u64 j = task->start_y; j < task->end_y; ++j)
+	{
+		for (u64 i = 0; i < WIDTH; ++i)
+		{
+			vec3 col = { 0.0f, 0.0f, 0.0f };
+			for (u64 sample = 0; sample < task->cam->samples_per_pixel; ++sample)
+			{
+				ray r = get_ray(task->cam, i, j);
+				col = vec3_add(col, ray_color(r, task->cam->max_depth, task->world));
+			}
+
+			col = vec3_multiply_scalar(col, task->cam->pixel_samples_scale);
+			write_color(&col, task->image_buffer, i, j);
+		}
+	}
+
+	return 0;
+}
+
+void camera_render_image_multithreaded(const camera* cam, u8* image_buffer, const hittable_list* world)
+{
+	SYSTEM_INFO sys_info;
+	GetSystemInfo(&sys_info);
+	u32 num_threads = sys_info.dwNumberOfProcessors;
+	u64 rows_per_thread = HEIGHT / num_threads;
+
+	HANDLE* thread_handles = malloc(sizeof(HANDLE) * num_threads);
+	render_task* tasks = malloc(sizeof(render_task) * num_threads);
+
+	printf("Rendering using %u threads.\n", num_threads);
+
+	for (u32 i = 0; i < num_threads; ++i)
+	{
+		u64 start_y = i * rows_per_thread;
+		u64 end_y = (i == num_threads - 1) ? HEIGHT : start_y + rows_per_thread;
+
+		tasks[i].start_y = start_y;
+		tasks[i].end_y = end_y;
+		tasks[i].cam = cam;
+		tasks[i].image_buffer = image_buffer;
+		tasks[i].world = world;
+
+		thread_handles[i] = CreateThread(
+			NULL,
+			0,
+			camera_render_tile_proc,
+			&tasks[i],
+			0,
+			NULL
+		);
+	}
+
+	// Wait for all threads to finish
+	WaitForMultipleObjects(num_threads, thread_handles, TRUE, INFINITE);
+
+	// Cleanup
+	for (u32 i = 0; i < num_threads; ++i)
+	{
+		CloseHandle(thread_handles[i]);
+	}
+	free(thread_handles);
+	free(tasks);
 }
