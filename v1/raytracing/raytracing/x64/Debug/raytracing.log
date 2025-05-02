@@ -1,0 +1,13 @@
+﻿  camera.c
+  helper_functions.c
+  hittable.c
+  hittable_list.c
+  interval.c
+  main.c
+  material.c
+  ray.c
+  shading_functions.c
+  sphere.c
+  window.c
+  Generating Code...
+  raytracing.vcxproj -> D:\Programming\C\raytracing\raytracing\x64\Debug\raytracing.exe
