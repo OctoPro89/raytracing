@@ -22,5 +22,5 @@
 
 #define infinity FLT_MAX
 
-#define WIDTH 400
-#define HEIGHT 200
+#define WIDTH 1920
+#define HEIGHT 1080
