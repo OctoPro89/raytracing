@@ -1,20 +1,6 @@
-﻿  aabb.c
-  bvh_node.c
-  camera.c
-  helper_functions.c
-  hittable.c
-  hittable_list.c
-  interval.c
-  material.c
-  perlin.c
-  ray.c
-  scene0.c
-  shading_functions.c
-  sphere.c
-  texture.c
-  window.c
+﻿  scene0.c
   Generating code
-  6 of 113 functions ( 5.3%) were compiled, the rest were copied from previous compilation.
+  1 of 113 functions ( 0.9%) were compiled, the rest were copied from previous compilation.
     0 functions were new in current compilation
     0 functions had inline decision re-evaluated but remain unchanged
   Finished generating code

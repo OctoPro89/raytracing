@@ -105,8 +105,10 @@ int main() {
     cam.lookfrom = (vec3){ 13.0f, 2.0f, 3.0f };
     cam.lookat = (vec3){ 0.0f, 0.0f, 0.0f };
     cam.vup = (vec3){ 0.0f, 1.0f, 0.0f };
-    cam.samples_per_pixel = 100;
-    cam.max_depth = 50;
+    //cam.samples_per_pixel = 10000;
+    //cam.max_depth = 50;
+    cam.samples_per_pixel = 10000;
+    cam.max_depth = 500;
     cam.vfov = 20;
     cam.defocus_angle = 0.6f; // 0.0f - razor sharp
     cam.focus_dist = 10.0f;
@@ -194,7 +196,7 @@ int main() {
     lambertian l = (lambertian){ lambertian_scatter, material_type_lambertian, (vec3) { 0.4f, 0.2f, 0.1f } };
     objects[486] = sphere_stationary((vec3) { -4.0f, 1.0f, 0.0f }, 1.0f, (material_base*)&l);
 
-    metal m = (metal){ metal_scatter, hittable_type_sphere, (vec3) { 0.7f, 0.6f, 0.5f } };
+    metal m = (metal){ metal_scatter, material_type_metal, (vec3) { 0.7f, 0.6f, 0.5f } };
     objects[487] = sphere_stationary((vec3) { 4.0f, 1.0f, 0.0f }, 1.0f, (material_base*)&m);
 
     for (u64 i = 0; i < world.num_allocated_objects; ++i)
