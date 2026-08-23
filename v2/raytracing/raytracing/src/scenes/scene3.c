@@ -1,0 +1,197 @@
+#include "window.h"
+
+#include <glad/glad.h>
+
+#include <stdio.h>
+#include <stdlib.h>
+#include <memory.h>
+#include <float.h>
+
+#include <octomath/octomath.h>
+
+#include <crtdbg.h>
+
+#include "ray.h"
+#include "sphere.h"
+#include "quad.h"
+#include "hittable_list.h"
+#include "camera.h"
+#include "bvh_node.h"
+#include "helper_functions.h"
+
+GLuint compile_shader(GLenum type, const char* source) {
+    GLuint shader = glCreateShader(type);
+    glShaderSource(shader, 1, &source, NULL);
+    glCompileShader(shader);
+    GLint success;
+    glGetShaderiv(shader, GL_COMPILE_STATUS, &success);
+    if (!success) {
+        char log[512];
+        glGetShaderInfoLog(shader, 512, NULL, log);
+        printf("Shader Error: %s\n", log);
+    }
+    return shader;
+}
+
+GLuint create_shader_program(const char* vert_src, const char* frag_src) {
+    GLuint vert = compile_shader(GL_VERTEX_SHADER, vert_src);
+    GLuint frag = compile_shader(GL_FRAGMENT_SHADER, frag_src);
+    GLuint program = glCreateProgram();
+    glAttachShader(program, vert);
+    glAttachShader(program, frag);
+    glLinkProgram(program);
+    glDeleteShader(vert);
+    glDeleteShader(frag);
+    return program;
+}
+
+int main() {
+    create_window(WIDTH, HEIGHT);
+
+    glViewport(0, 0, WIDTH, HEIGHT);
+    glClearColor(0.0f, 0.0f, 0.0f, 1.0f);
+
+    const char* vertex_src = "#version 330 core\nlayout (location = 0) in vec2 aPos;\nlayout (location = 1) in vec2 aTex;\nout vec2 tex_coord;\nvoid main() { tex_coord = aTex; gl_Position = vec4(aPos, 0.0, 1.0); }";
+    const char* fragment_src = "#version 330 core\nin vec2 tex_coord;\nout vec4 frag_color;\nuniform sampler2D screen_texture;\nvoid main() { frag_color = texture(screen_texture, tex_coord); }";
+
+    GLuint shader_program = create_shader_program(vertex_src, fragment_src);
+
+    float quad_vertices[] = {
+        // positions   // tex coords
+        -1.0f,  1.0f,  0.0f, 1.0f,
+        -1.0f, -1.0f, 0.0f, 0.0f,
+         1.0f, -1.0f, 1.0f, 0.0f,
+
+        -1.0f,  1.0f,  0.0f, 1.0f,
+         1.0f, -1.0f,  1.0f, 0.0f,
+         1.0f,  1.0f,  1.0f, 1.0f
+    };
+
+    GLuint vao, vbo;
+    glGenVertexArrays(1, &vao);
+    glGenBuffers(1, &vbo);
+
+    glBindVertexArray(vao);
+    glBindBuffer(GL_ARRAY_BUFFER, vbo);
+    glBufferData(GL_ARRAY_BUFFER, sizeof(quad_vertices), quad_vertices, GL_STATIC_DRAW);
+
+    glEnableVertexAttribArray(0);
+    glVertexAttribPointer(0, 2, GL_FLOAT, GL_FALSE, 4 * sizeof(float), (void*)0);
+
+    glEnableVertexAttribArray(1);
+    glVertexAttribPointer(1, 2, GL_FLOAT, GL_FALSE, 4 * sizeof(float), (void*)(2 * sizeof(float)));
+
+    glBindVertexArray(0);
+
+    uint8_t* image_buffer = malloc(WIDTH * HEIGHT * 4);
+
+    memset(image_buffer, 0, WIDTH * HEIGHT * 4);
+
+    GLuint tex_id;
+    glGenTextures(1, &tex_id);
+    glBindTexture(GL_TEXTURE_2D, tex_id);
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_NEAREST);
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
+    glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA8, WIDTH, HEIGHT, 0, GL_RGBA, GL_UNSIGNED_BYTE, image_buffer);
+
+    //
+    // --  RAYTRACE --
+    //
+
+    camera cam;
+    memset(&cam, 0, sizeof(camera));
+    cam.image_width = WIDTH;
+    cam.image_height = HEIGHT;
+    cam.aspect_ratio = (real)WIDTH / (real)HEIGHT;
+    cam.lookfrom = (vec3){ 0.0f, 0.0f, 9.0f };
+    cam.lookat = (vec3){ 0.0f, 0.0f, 0.0f };
+    cam.vup = (vec3){ 0.0f, 1.0f, 0.0f };
+    //cam.samples_per_pixel = 10000;
+    //cam.max_depth = 50;
+    cam.samples_per_pixel = 100;
+    cam.max_depth = 50;
+    cam.vfov = 80;
+    cam.defocus_angle = 0.6f; // 0.0f - razor sharp
+    cam.focus_dist = 10.0f;
+    cam.background = (vec3){ 0.7f, 0.8f, 1.0f };
+    camera_init(&cam);
+
+    material_base mtls[5];
+    memset(&mtls, 0, sizeof(material_base) * 5);
+    quad objects[5];
+    memset(&objects, 0, sizeof(quad) * 5);
+
+    hittable_list world = hittable_list_init(5);
+    world.objects = (hittable_base*)&objects[0];
+
+    lambertian l[5] =
+    {
+        { lambertian_scatter, NULL, material_type_lambertian, (vec3) { 1.0f, 0.2f, 0.2f } },
+        { lambertian_scatter, NULL, material_type_lambertian, (vec3) { 0.2f, 1.0f, 0.2f } },
+        { lambertian_scatter, NULL, material_type_lambertian, (vec3) { 0.2f, 0.2f, 1.0f } },
+        { lambertian_scatter, NULL, material_type_lambertian, (vec3) { 1.0f, 0.5f, 0.0f } },
+        { lambertian_scatter, NULL, material_type_lambertian, (vec3) { 0.2f, 0.8f, 0.8f } },
+    };
+
+    objects[0] = quad_create((vec3) { -3.0f, -2.0f, 5.0f }, (vec3) { 0.0f, 0.0f, -4.0f }, (vec3){ 0.0f, 4.0f, 0.0f }, (material_base*)&l[0] );
+    objects[1] = quad_create((vec3) { -2.0f, -2.0f, 0.0f }, (vec3) { 4.0f, 0.0f, 0.0f }, (vec3) { 0.0f, 4.0f, 0.0f }, (material_base*)&l[1] );
+    objects[2] = quad_create((vec3) { 3.0f, -2.0f, 1.0f  }, (vec3) { 0.0f, 0.0f, 4.0f }, (vec3) { 0.0f, 4.0f, 0.0f }, (material_base*)&l[2] );
+    objects[3] = quad_create((vec3) { -2.0f, 3.0f, 1.0f  }, (vec3) { 4.0f, 0.0f, 0.0f }, (vec3) { 0.0f, 0.0f, 4.0f }, (material_base*)&l[3] );
+    objects[4] = quad_create((vec3) { -2.0f, -3.0f, 5.0f }, (vec3) { 4.0f, 0.0f, 0.0f }, (vec3) { 0.0f, 0.0f, -4.0f }, (material_base*)&l[4]);
+
+    for (u64 i = 0; i < world.num_allocated_objects; ++i)
+    {
+        hittable_list_add(&world, &world.objects[i]);
+    }
+
+    hittable_base* objects_ptrs[5] = { 0 };
+    for (u64 i = 0; i < 5; ++i)
+        objects_ptrs[i] = &world.objects[i];
+
+    bvh_node* root = bvh_node_create(objects_ptrs, 0, 5);
+
+    world.objects = (hittable_base*)&root[0];
+    world.num_objects = 1; // one root node
+
+    start_timer();
+
+    // camera_render_image(&cam, image_buffer, &world);
+
+    camera_render_image_multithreaded(&cam, image_buffer, &world);
+
+    bvh_node_destroy(root);
+    hittable_list_destroy(&world);
+
+    double time_in_seconds = end_timer();
+    printf("Rendered in %0.01f seconds.\n", time_in_seconds);
+
+    //
+    // --  RAYTRACE --
+    //
+
+    // Main loop
+    while (!should_quit())
+    {
+        message_loop();
+
+        glClear(GL_COLOR_BUFFER_BIT);
+
+        glUseProgram(shader_program);
+        glBindVertexArray(vao);
+        glActiveTexture(GL_TEXTURE0);
+        glBindTexture(GL_TEXTURE_2D, tex_id);
+
+        glTexSubImage2D(GL_TEXTURE_2D, 0, 0, 0, WIDTH, HEIGHT, GL_RGBA, GL_UNSIGNED_BYTE, image_buffer);
+
+        glUniform1i(glGetUniformLocation(shader_program, "screen_texture"), 0);
+        glDrawArrays(GL_TRIANGLES, 0, 6);
+
+        swap_buffers();
+    }
+
+    free(image_buffer);
+    destroy_window();
+
+    _CrtDumpMemoryLeaks();
+    return 0;
+}

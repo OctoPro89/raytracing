@@ -11,6 +11,7 @@ typedef struct
 	aabb bounding_box;
 	ray center;
 	real radius; // radius must be above zero
+	u8 _pad[32]; // add padding accordingly
 	material_base* mat;
 } sphere;
 

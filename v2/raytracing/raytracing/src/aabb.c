@@ -1,5 +1,14 @@
 #include "aabb.h"
 
+static void pad_to_minimums(aabb* a)
+{
+    // adjust aabb so that no side is narrower than some delta
+    real delta = 0.0001f;
+    if (interval_size(&a->x) < delta) { a->x = interval_expand(&a->x, delta); }
+    if (interval_size(&a->y) < delta) { a->y = interval_expand(&a->y, delta); }
+    if (interval_size(&a->z) < delta) { a->z = interval_expand(&a->z, delta); }
+}
+
 aabb aabb_from_2_vec3(vec3 a, vec3 b)
 {
     aabb out = { 0 };
@@ -7,6 +16,8 @@ aabb aabb_from_2_vec3(vec3 a, vec3 b)
     out.x = (a.x <= b.x) ? (interval) { a.x, b.x } : (interval) { b.x, a.x };
     out.y = (a.y <= b.y) ? (interval) { a.y, b.y } : (interval) { b.y, a.y };
     out.z = (a.z <= b.z) ? (interval) { a.z, b.z } : (interval) { b.z, a.z };
+
+    pad_to_minimums(&out);
 
     return out;
 }
@@ -18,6 +29,8 @@ aabb aabb_from_2_aabb(const aabb* a1, const aabb* a2)
     out.x = interval_enclose(&a1->x, &a2->x);
     out.y = interval_enclose(&a1->y, &a2->y);
     out.z = interval_enclose(&a1->z, &a2->z);
+
+    pad_to_minimums(&out);
 
     return out;
 }

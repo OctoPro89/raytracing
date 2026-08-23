@@ -10,14 +10,16 @@ D:\Programming\C\raytracing\v2\raytracing\raytracing\lib\OctoMath\src\vec4.c;D:\
 D:\Programming\C\raytracing\v2\raytracing\raytracing\src\aabb.c;D:\Programming\C\raytracing\v2\raytracing\raytracing\x64\Debug\aabb.obj
 D:\Programming\C\raytracing\v2\raytracing\raytracing\src\bvh_node.c;D:\Programming\C\raytracing\v2\raytracing\raytracing\x64\Debug\bvh_node.obj
 D:\Programming\C\raytracing\v2\raytracing\raytracing\src\camera.c;D:\Programming\C\raytracing\v2\raytracing\raytracing\x64\Debug\camera.obj
+D:\Programming\C\raytracing\v2\raytracing\raytracing\src\constant_medium.c;D:\Programming\C\raytracing\v2\raytracing\raytracing\x64\Debug\constant_medium.obj
 D:\Programming\C\raytracing\v2\raytracing\raytracing\src\helper_functions.c;D:\Programming\C\raytracing\v2\raytracing\raytracing\x64\Debug\helper_functions.obj
 D:\Programming\C\raytracing\v2\raytracing\raytracing\src\hittable.c;D:\Programming\C\raytracing\v2\raytracing\raytracing\x64\Debug\hittable.obj
 D:\Programming\C\raytracing\v2\raytracing\raytracing\src\hittable_list.c;D:\Programming\C\raytracing\v2\raytracing\raytracing\x64\Debug\hittable_list.obj
 D:\Programming\C\raytracing\v2\raytracing\raytracing\src\interval.c;D:\Programming\C\raytracing\v2\raytracing\raytracing\x64\Debug\interval.obj
 D:\Programming\C\raytracing\v2\raytracing\raytracing\src\material.c;D:\Programming\C\raytracing\v2\raytracing\raytracing\x64\Debug\material.obj
 D:\Programming\C\raytracing\v2\raytracing\raytracing\src\perlin.c;D:\Programming\C\raytracing\v2\raytracing\raytracing\x64\Debug\perlin.obj
+D:\Programming\C\raytracing\v2\raytracing\raytracing\src\quad.c;D:\Programming\C\raytracing\v2\raytracing\raytracing\x64\Debug\quad.obj
 D:\Programming\C\raytracing\v2\raytracing\raytracing\src\ray.c;D:\Programming\C\raytracing\v2\raytracing\raytracing\x64\Debug\ray.obj
-D:\Programming\C\raytracing\v2\raytracing\raytracing\src\scenes\scene0.c;D:\Programming\C\raytracing\v2\raytracing\raytracing\x64\Debug\scene0.obj
+D:\Programming\C\raytracing\v2\raytracing\raytracing\src\scenes\scene7.c;D:\Programming\C\raytracing\v2\raytracing\raytracing\x64\Debug\scene7.obj
 D:\Programming\C\raytracing\v2\raytracing\raytracing\src\shading_functions.c;D:\Programming\C\raytracing\v2\raytracing\raytracing\x64\Debug\shading_functions.obj
 D:\Programming\C\raytracing\v2\raytracing\raytracing\src\sphere.c;D:\Programming\C\raytracing\v2\raytracing\raytracing\x64\Debug\sphere.obj
 D:\Programming\C\raytracing\v2\raytracing\raytracing\src\texture.c;D:\Programming\C\raytracing\v2\raytracing\raytracing\x64\Debug\texture.obj

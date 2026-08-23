@@ -23,6 +23,7 @@ typedef struct
 	vec3 u, v, w;
 	vec3 defocus_disk_u; // defocus disk horizontal radius
 	vec3 defocus_disk_v; // defocus disk vertical radius
+	vec3 background; // scene background color
 } camera;
 
 void camera_init(camera* cam); // set camera image width, height, aspect ratio, and center before doing this

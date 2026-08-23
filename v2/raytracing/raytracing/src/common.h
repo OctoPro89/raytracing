@@ -3,6 +3,9 @@
 #include <stdint.h>
 #include <float.h>
 
+#define _CRTDBG_MAP_ALLOC
+#include <crtdbg.h>
+
 #define i8 int8_t
 #define i16 int16_t
 #define i32 int32_t
@@ -22,5 +25,5 @@
 
 #define infinity FLT_MAX
 
-#define WIDTH 1920
+#define WIDTH 1080
 #define HEIGHT 1080

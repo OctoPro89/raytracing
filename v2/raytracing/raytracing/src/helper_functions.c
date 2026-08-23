@@ -14,17 +14,17 @@ static real linear_to_gamma(real linear_component)
 
 void write_color(const vec3* color, u8* image_buf, u64 x, u64 y)
 {
-	real r = color->x;
-	real g = color->y;
-	real b = color->z;
+	real r = linear_to_gamma(color->x);
+	real g = linear_to_gamma(color->y);
+	real b = linear_to_gamma(color->z);
 
-	r = linear_to_gamma(r);
-	g = linear_to_gamma(g);
-	b = linear_to_gamma(b);
+	r = fminf(r, 0.999f);
+	g = fminf(g, 0.999f);
+	b = fminf(b, 0.999f);
 
-	u8 ir = (u8)floor(255.99 * r);
-	u8 ig = (u8)floor(255.99 * g);
-	u8 ib = (u8)floor(255.99 * b);
+	u8 ir = (u8)(256.0f * r);
+	u8 ig = (u8)(256.0f * g);
+	u8 ib = (u8)(256.0f * b);
 
 	u64 flipped_y = HEIGHT - 1 - y;
 	u64 idx = (flipped_y * WIDTH + x) * 4;
@@ -57,7 +57,7 @@ real random_real_in_range(real min, real max)
 
 u8 random_u8()
 {
-	return (u8)random_real();
+	return (u8)(random_real() * 256.0f);
 }
 
 u8 random_u8_in_range(u8 min, u8 max)
@@ -82,7 +82,11 @@ vec3 random_vec3()
 
 vec3 random_vec3_in_range(real min, real max)
 {
-	return (vec3) { random_real_in_range(min, max), random_real(min, max), random_real(min, max) };
+	return (vec3) {
+		random_real_in_range(min, max),
+		random_real_in_range(min, max),
+		random_real_in_range(min, max)
+	};
 }
 
 vec3 random_vec3_in_unit_sphere()

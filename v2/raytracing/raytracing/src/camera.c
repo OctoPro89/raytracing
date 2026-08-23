@@ -1,3 +1,5 @@
+// TODO: fix WIDTH and HEIGHT usage
+
 #include "camera.h"
 
 #include <stdlib.h>
@@ -50,7 +52,7 @@ void camera_init(camera* cam)
 	cam->defocus_disk_v = vec3_multiply_scalar(cam->v, defocus_radius);
 }
 
-static vec3 ray_color(ray r, u64 depth, const hittable_list* world)
+static vec3 ray_color(const camera* cam, ray r, u64 depth, const hittable_list* world)
 {
 	if (depth <= 0) { return (vec3) { 0.0f, 0.0f, 0.0f }; }
 
@@ -61,14 +63,33 @@ static vec3 ray_color(ray r, u64 depth, const hittable_list* world)
 		ray scattered = { { 0.0f, 0.0f, 0.0f }, { 0.0f, 0.0f, 0.0f }, 0.0f };
 		vec3 attenuation = { 0.0f, 0.0f, 0.0f };
 		material_base* mtl_base = (material_base*)rec.mat;
+		vec3 color_from_emission = { 0.0f, 0.0f, 0.0f };
+		if (mtl_base->type == material_type_diffuse_light)
+		{
+			color_from_emission = mtl_base->emitted(mtl_base, rec.u, rec.v, rec.p);
+		}
+		else if (mtl_base->scatter(mtl_base, &r, &rec, &attenuation, &scattered))
+		{
+			return vec3_add(color_from_emission, vec3_multiply(ray_color(cam, scattered, depth - 1, world), attenuation));
+		}
+		
+		return color_from_emission;
+		/*
+		ray scattered = { { 0.0f, 0.0f, 0.0f }, { 0.0f, 0.0f, 0.0f }, 0.0f };
+		vec3 attenuation = { 0.0f, 0.0f, 0.0f };
+		material_base* mtl_base = (material_base*)rec.mat;
 		if (mtl_base->scatter(mtl_base, &r, &rec, &attenuation, &scattered))
 		{
-			return vec3_multiply(ray_color(scattered, depth - 1, world), attenuation);
+			return vec3_multiply(ray_color(cam, scattered, depth - 1, world), attenuation);
 		}
 
 		return (vec3) { 0.0f, 0.0f, 0.0f };
+		*/
 	}
 
+	return cam->background;
+
+	/*
 	vec3 unit_direction = vec3_normalize(r.direction);
 	vec3 white = { 1.0f, 1.0f, 1.0f };
 	vec3 blue = { 0.5f, 0.7f, 1.0f };
@@ -81,6 +102,7 @@ static vec3 ray_color(ray r, u64 depth, const hittable_list* world)
 	);
 
 	return blended;
+	*/
 }
 
 static vec3 defocus_disk_sample(const camera* cam)
@@ -121,7 +143,7 @@ void camera_render_image(const camera* cam, u8* image_buffer, const hittable_lis
 			for (u64 sample = 0; sample < cam->samples_per_pixel; ++sample)
 			{
 				ray r = get_ray(cam, i, j);
-				col = vec3_add(col, ray_color(r, cam->max_depth, world));
+				col = vec3_add(col, ray_color(cam, r, cam->max_depth, world));
 			}
 
 			col = vec3_multiply_scalar(col, cam->pixel_samples_scale);
@@ -150,7 +172,7 @@ DWORD WINAPI camera_render_tile_proc(LPVOID lp_param)
 			for (u64 sample = 0; sample < task->cam->samples_per_pixel; ++sample)
 			{
 				ray r = get_ray(task->cam, i, j);
-				col = vec3_add(col, ray_color(r, task->cam->max_depth, task->world));
+				col = vec3_add(col, ray_color(task->cam, r, task->cam->max_depth, task->world));
 			}
 
 			col = vec3_multiply_scalar(col, task->cam->pixel_samples_scale);

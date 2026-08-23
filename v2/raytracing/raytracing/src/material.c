@@ -20,7 +20,7 @@ textured_lambertian textured_lambertian_create_checker(real scale, vec3 color1, 
 	*stack_c1 = (solid_color) { solid_color_value, color1 };
 	*stack_c2 = (solid_color) { solid_color_value, color2 };
 	*stack_checker_tex = (checker_texture) { checker_texture_value, 1.0f / scale, (texture*)stack_c1, (texture*)stack_c2 };
-	return (textured_lambertian) { textured_lambertian_scatter, material_type_textured_lambertian, (texture*)stack_checker_tex };
+	return (textured_lambertian) { textured_lambertian_scatter, NULL, material_type_textured_lambertian, (texture*)stack_checker_tex };
 }
 
 u8 textured_lambertian_scatter(const void* _this, const ray* r_in, const hit_record* rec, vec3* attenuation, ray* scattered)
@@ -63,5 +63,18 @@ u8 dielectric_scatter(const void* _this, const ray* r_in, const hit_record* rec,
 	else { direction = refract(unit_direction, rec->normal, ri); }
 
 	*scattered = (ray){ rec->p, direction, r_in->time };
+	return true;
+}
+
+vec3 diffuse_light_emitted(const void* _this, real u, real v, vec3 p)
+{
+	return ((diffuse_light*)_this)->tex->value(((diffuse_light*)_this)->tex, u, v, p);
+}
+
+u8 isotropic_scatter(const void* _this, const ray* r_in, const hit_record* rec, vec3* attenuation, ray* scattered)
+{
+	const isotropic* _this_ = (isotropic*)_this;
+	*scattered = (ray){ rec->p, random_unit_vector(), r_in->time };
+	*attenuation = _this_->tex->value(_this_->tex, rec->u, rec->v, rec->p);
 	return true;
 }

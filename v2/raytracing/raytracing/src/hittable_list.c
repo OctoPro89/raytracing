@@ -1,7 +1,9 @@
 #include "hittable_list.h"
 
+#include "quad.h"
 #include "sphere.h"
 #include "bvh_node.h"
+#include "constant_medium.h"
 
 #include <stdlib.h>
 #include <memory.h>
@@ -56,6 +58,43 @@ u8 hittable_list_hit(const hittable_list* list, const ray* r, interval ray_t, hi
 				closest_so_far = temp_rec.t;
 				memcpy(rec, &temp_rec, sizeof(hit_record));
 			}
+			break;
+		case hittable_type_quad:
+			const quad* q = (const quad*)object;
+			if (q->hit(q, r, (interval) { ray_t.min, closest_so_far }, &temp_rec))
+			{
+				hit_anything = true;
+				closest_so_far = temp_rec.t;
+				memcpy(rec, &temp_rec, sizeof(hit_record));
+			}
+			break;
+		case hittable_type_translate:
+			const translate* t = (const translate*)object;
+			if (t->hit(t, r, (interval) { ray_t.min, closest_so_far }, &temp_rec))
+			{
+				hit_anything = true;
+				closest_so_far = temp_rec.t;
+				memcpy(rec, &temp_rec, sizeof(hit_record));
+			}
+			break;
+		case hittable_type_rotate_y:
+			const rotate_y* roty = (const rotate_y*)object;
+			if (roty->hit(roty, r, (interval) { ray_t.min, closest_so_far }, &temp_rec))
+			{
+				hit_anything = true;
+				closest_so_far = temp_rec.t;
+				memcpy(rec, &temp_rec, sizeof(hit_record));
+			}
+			break;
+		case hittable_type_constant_medium:
+			const constant_medium* const_med = (const constant_medium*)object;
+			if (const_med->hit(const_med, r, (interval) { ray_t.min, closest_so_far }, &temp_rec))
+			{
+				hit_anything = true;
+				closest_so_far = temp_rec.t;
+				memcpy(rec, &temp_rec, sizeof(hit_record));
+			}
+			break;
 		default: { break; }
 		}
 	}

@@ -11,7 +11,7 @@ typedef struct
 	aabb bounding_box;
 	hittable_base* left;
 	hittable_base* right;
-	u8 _pad[17]; // add padding accordingly
+	u8 _pad[50]; // add padding accordingly
 } bvh_node;
 
 bvh_node* bvh_node_create(hittable_base** objects, u64 start, u64 end);

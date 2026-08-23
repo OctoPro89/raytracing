@@ -1,2 +1,19 @@
-﻿  scene0.c
+﻿  aabb.c
+  bvh_node.c
+  camera.c
+  constant_medium.c
+  helper_functions.c
+  hittable.c
+  hittable_list.c
+  interval.c
+  material.c
+  perlin.c
+  quad.c
+  ray.c
+  scene7.c
+  shading_functions.c
+  sphere.c
+  texture.c
+  window.c
+  Generating Code...
   raytracing.vcxproj -> D:\Programming\C\raytracing\v2\raytracing\x64\Debug\raytracing.exe
